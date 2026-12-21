@@ -1,19 +1,52 @@
-const brand = `<div class="brand"><svg viewBox="0 0 42 39" width="38" height="38" fill="none" aria-hidden="true"><path stroke="currentColor" stroke-linecap="round" stroke-width="5.6" d="M5 31V18a8 8 0 0 1 16 0v12-12a8 8 0 0 1 16 0v13"/><path fill="#f69776" d="M21 7C11 1 20-2 21 2c2-4 10-1 0 5Z"/></svg><span>mimale <b>baby</b></span></div>`;
-function garment(){
-return `<svg class="garment" viewBox="0 0 410 385" fill="none" aria-hidden="true">
-<defs><pattern id="dots" width="47" height="46" patternUnits="userSpaceOnUse"><path d="M23 27c-20-11-6-21 0-13 6-8 20 2 0 13Z" fill="#ec9077"/></pattern></defs>
-<circle cx="205" cy="197" r="152" fill="#3356b1"/>
-<circle cx="205" cy="197" r="175" stroke="#718ddc" stroke-dasharray="3 7"/>
-<g transform="rotate(-9 207 190)">
-<path d="M182 46a22 22 0 1 1 32 19q-10 5-10 20l102 54q15 13-1 17H105q-18-6-2-17l101-54" stroke="#ffcca7" stroke-width="7" stroke-linecap="round"/>
-<path id="onesie" d="M149 99l29-8q26 35 55 0l30 8q28 10 54 44l-35 36-23-18v94q-31 6-37 47h-36q-5-41-38-47v-94l-23 18-34-36q26-35 58-44Z" fill="#fffbf6"/>
-<use href="#onesie" style="fill:url(#dots)" opacity="0"/>
-<clipPath id="bodyCut"><use href="#onesie"/></clipPath><rect x="90" y="90" width="230" height="215" clip-path="url(#bodyCut)" fill="url(#dots)"/>
-<g stroke="#ffcebd" stroke-width="7"><path d="M165 94q39 64 79 0M97 137l36 36m141 0 37-36M149 245q35 7 46 56m19 0q9-49 45-56"/></g>
-<path d="M156 99q42 72 95 0M149 235q42 10 51 60m8 0q8-50 52-60" stroke="#e8aa92" stroke-dasharray="3 4" stroke-width="1.6"/>
-<circle cx="196" cy="293" r="3" fill="#98908d"/><circle cx="213" cy="293" r="3" fill="#98908d"/>
-</g><g stroke="#fdd68a" stroke-linecap="round" stroke-width="4"><path d="M75 58v25M63 70h25M314 273v30m-15-15h30M79 230v14m-7-7h14"/></g><path fill="#95d7d4" d="M320 84c30-16 32 19 10 17-11 0-29-8-10-17Z"/><circle cx="124" cy="317" r="8" fill="#f59379"/></svg>`;
+const brand = $('#brand').innerHTML;
+const stitchStar = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 32 32"><path fill="currentColor" d="M16 1Q17.2 14.8 31 16Q17.2 17.2 16 31Q14.8 17.2 1 16Q14.8 14.8 16 1"/></svg>';
+
+function nightSky(){
+ return `<svg class="sky" viewBox="0 0 480 402" aria-hidden="true" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+   <path id="st" d="M0 -16Q1 -2 16 0Q1 2 0 16Q-1 2 -16 0Q-1 -2 0 -16Z"/>
+   <pattern id="rib" width="6" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-15)"><path d="M1 0Q1 3 3 5Q5 3 5 0" stroke="#996746" stroke-width=".8" opacity=".21"/></pattern>
+   <linearGradient id="moon" x1="0" x2="0.8" y1="0" y2="1"><stop stop-color="#f8d7a2"/><stop offset="1" stop-color="#d49263"/></linearGradient>
+   <radialGradient id="fur" cx="30%" cy="20%" r="82%"><stop stop-color="#f1ca9f"/><stop offset="1" stop-color="#c88a5f"/></radialGradient>
+   <path id="crescent" d="M209 34C100 59 59 218 146 313C221 395 367 381 408 268C413 255 403 252 394 260C316 321 210 285 178 213C149 150 163 89 216 48C227 40 220 31 209 34Z"/>
+   <g id="ear"><circle r="33" fill="#b87953" stroke="#905b3d" stroke-width="1.6"/><circle cy="-2" r="30" fill="url(#fur)"/><circle cy="2" r="21" fill="#a86747"/><ellipse cy="6" rx="18" ry="15" fill="#d78c75"/></g>
+   <g id="paw"><path d="M-30 0Q-28-28 1-27Q28-26 30 1C32 31-31 34-30 0Z" fill="url(#fur)" stroke="#ae744f" stroke-width="1.4"/><path d="M-12 9l-3 9M-2 12l-1 9M8 11l1 8" stroke="#aa6e4a" stroke-linecap="round" stroke-width="2"/></g>
+   <filter id="felt" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".57" numOctaves="3" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+    <feComponentTransfer result="fibers"><feFuncA type="linear" slope=".28"/></feComponentTransfer>
+    <feComposite in="fibers" in2="SourceGraphic" operator="in" result="yarn"/>
+    <feBlend in="SourceGraphic" in2="yarn" mode="soft-light"/>
+   </filter>
+  </defs>
+  <g stroke="#ad8166" stroke-dasharray="3 5" stroke-linecap="round"><path d="M72 12v105M386 8v132M285 0v67M117 292v62M315 338v40"/></g>
+  <g fill="#bc7f63"><use href="#st" transform="translate(72 117) scale(1.45)"/><use href="#st" transform="translate(386 140) scale(1.65)"/><use href="#st" transform="translate(285 67)"/><use href="#st" transform="translate(117 354) scale(.8)"/><use href="#st" transform="translate(315 378) scale(.8)"/></g>
+  <g fill="#fffdf6"><use href="#st" transform="translate(117 67) scale(.7)"/><use href="#st" transform="translate(348 86)"/><use href="#st" transform="translate(425 204) scale(.8)"/><use href="#st" transform="translate(69 271) scale(1.4)"/><use href="#st" transform="translate(239 106) scale(.65)"/><circle cx="192" cy="111" r="3"/><circle cx="252" cy="34" r="5"/><circle cx="51" cy="183" r="4"/><circle cx="369" cy="353" r="5"/></g>
+  <g filter="url(#felt)">
+    <path d="M293 221C314 194 375 197 380 246Q385 290 349 304L230 295Q230 233 293 221Z" fill="#bf815c" stroke="#9e6846" stroke-width="2"/>
+    <path d="M299 214C353 193 385 216 391 258L359 301L306 297Q328 257 299 214Z" fill="#9da68b" stroke="#748369" stroke-width="1.5"/>
+    <path d="M299 214C353 193 385 216 391 258L359 301L306 297Q328 257 299 214Z" fill="url(#rib)"/>
+    <path d="M306 219Q339 250 314 298" stroke="#f8efdc" stroke-width="2" stroke-dasharray="3 5" stroke-linecap="round"/>
+    <g transform="translate(257 199) rotate(13)">
+     <use href="#ear" x="-61" y="-44"/><use href="#ear" x="61" y="-44"/>
+     <path d="M-82 1C-77-48-47-70-1-70S78-45 82 0C87 45 42 73 0 71C-44 72-87 47-82 1Z" fill="url(#fur)" stroke="#ae704d" stroke-width="1.7"/>
+     <path d="M-59-38Q-22-75 31-56" stroke="#ffe0bd" stroke-width="2.6" stroke-dasharray="2 5" stroke-linecap="round"/>
+     <path d="M-49-2q10 13 22 0M27-2q12 13 22 0" stroke="#613b2b" stroke-width="4" stroke-linecap="round"/>
+     <ellipse cx="-55" cy="18" rx="12" ry="7" fill="#d6826f"/><ellipse cx="55" cy="18" rx="12" ry="7" fill="#d6826f"/>
+     <ellipse cy="26" rx="34" ry="25" fill="#f8e3c6"/>
+     <path d="M-11 13C-12 5 12 5 11 13Q10 19 0 23Q-10 19-11 13Z" fill="#573627"/>
+     <path d="M0 22v8m-11 1q6 8 11-2 5 10 11 2" stroke="#654130" stroke-width="2.3" stroke-linecap="round"/>
+    </g>
+    <use href="#crescent" y="6" fill="#b67e58"/>
+    <use href="#crescent" fill="url(#moon)" stroke="#c2885f" stroke-width="1.8"/>
+    <use href="#crescent" fill="url(#rib)"/>
+    <path d="M201 46C107 85 77 219 154 305C229 386 366 359 396 270C323 329 208 304 168 218C141 155 150 90 201 46Z" stroke="#fff0d6" stroke-width="2.1" stroke-dasharray="4.5 5" stroke-linecap="round"/>
+    <use href="#paw" transform="translate(210 254) rotate(27)"/><use href="#paw" transform="translate(296 283) rotate(-8)"/>
+  </g>
+  <g fill="#fff9ee"><use href="#st" transform="translate(140 208) scale(1.25)"/><use href="#st" transform="translate(195 305) scale(1.1)"/><use href="#st" transform="translate(262 326) scale(.66)"/><use href="#st" transform="translate(342 319) scale(.75)"/></g>
+ </svg>`;
 }
+
 async function unpack(bytes){
   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
   const d=await new Response(stream).json();
@@ -22,9 +55,9 @@ async function unpack(bytes){
 }
 function decode(s){return Uint8Array.from(atob(s),x=>x.charCodeAt(0))}
 function showGate(){
-  root.innerHTML=`<div class="gate"><section class="intro">${brand}<div>${garment()}<h1>Магазин в цифрах</h1><p>Продажи, прибыль и запасы Mimale Baby<br>на Wildberries и Ozon</p></div><div class="signature">MIMALE BABY &nbsp; / &nbsp; АНАЛИТИКА</div></section>
-  <section class="auth"><form id="unlock">${brand}<span class="lock">${icon('LockKeyhole')}</span><h2>Вход в аналитику</h2><p>Введите пароль магазина, чтобы открыть отчёт.</p>
-  <label for="key">Пароль</label><div class="secret"><input type="password" id="key" autocomplete="current-password" spellcheck="false" autocapitalize="off" placeholder="Пароль магазина" required><button type="button" class="iconBtn" aria-label="Показать пароль" id="showKey">${icon('Eye')}</button></div>
+  root.innerHTML=`<div class="gate"><section class="intro"><div class="vignette">${nightSky()}<h1>Магазин в цифрах</h1><p>Продажи, прибыль и запасы Mimale Baby<br>на Wildberries и Ozon</p></div></section>
+  <section class="auth"><form id="unlock">${brand}<h2>Вход в аналитику</h2><p>Введите пароль магазина, чтобы открыть отчёт.</p>
+  <label for="key">Пароль</label><div class="secret">${icon('LockKeyhole',17)}<input type="password" id="key" autocomplete="current-password" spellcheck="false" autocapitalize="off" placeholder="Пароль магазина" required><button type="button" class="iconBtn" aria-label="Показать пароль" id="showKey">${icon('Eye')}</button></div>
   <div id="msg" role="alert"></div><button class="btn primary" type="submit">Открыть отчёт ${icon('ArrowRight')}</button>
   <div class="muted footnote">${icon('ShieldCheck')}<span>Данные расшифровываются в вашем браузере. Пароль остаётся на устройстве.</span></div></form></section></div>`;
   const key=$('#key'),form=$('#unlock'),msg=$('#msg'),btn=form.querySelector('[type=submit]');

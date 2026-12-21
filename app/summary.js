@@ -1,5 +1,5 @@
 const measures={
- turn:['Продажи','BadgeRussianRuble','#3659db'],result:['Результат','TrendingUp','#05866a'],units:['Выкуплено, шт.','ShoppingBag','#9144bf'],log:['Логистика','Truck','#c3652b']
+ turn:['Продажи','BadgeRussianRuble','#986048'],result:['Результат','TrendingUp','#397964'],units:['Выкуплено, шт.','ShoppingBag','#9b567a'],log:['Логистика','Truck','#b06a38']
 };
 const value=(v,k)=>k==='units'?num(v):rub(v);
 function ribbon(values,color){
@@ -7,7 +7,7 @@ function ribbon(values,color){
  if(values.length<2)return '';
  let pts=values.map((v,i)=>[i*76/(values.length-1),23-19*(v-min)/delta]);
  let d=curve(pts);
- return `<svg class="ribbon" viewBox="-1 0 78 28" aria-hidden="true"><path d="${d} L76 28 L0 28Z" fill="${color}" opacity=".085"/><path d="${d}" fill="none" stroke="${color}" stroke-width="1.9" stroke-linecap="round"/></svg>`;
+ return `<svg class="ribbon" viewBox="-1 0 78 28" aria-hidden="true"><path d="${d} L76 28 L0 28Z" fill="${color}" opacity=".10"/><path d="${d}" fill="none" stroke="${color}" stroke-width="1.9" stroke-linecap="round"/></svg>`;
 }
 function curve(pts){
  let d='M'+pts[0].join(' ');
@@ -39,7 +39,7 @@ function drawGraph(el){
  let id=+el.dataset.graph,spec=graphs[id];if(!spec)return;
  let {series,metric}=spec,w=el.clientWidth,h=el.clientHeight;
  if(!w||!h)return;
- let mobile=w<420, left=mobile?52:63,right=w-17,top=13,bot=h-30;
+ let mobile=w<420, left=mobile?64:72,right=w-21,top=13,bot=h-30;
  let values=series.flatMap(s=>s.values.map(o=>o[metric])),n=series[0].values.length;
  let mx=Math.max(0,...values),mn=Math.min(0,...values);
  let unit=10**Math.floor(Math.log10((mx-mn||4)/4)),step=[1,1.25,1.5,2,2.5,3,4,5,6,8,10].find(a=>a*unit>=(mx-mn||4)/4)*unit;
@@ -48,7 +48,7 @@ function drawGraph(el){
  const X=i=>left+(right-left)*(n===1?.5:i/(n-1)),Y=v=>bot-(bot-top)*(v-lower)/(upper-lower);
  let svg='';
  for(let k=lower;k<=upper+step*.001;k+=step){
-  svg+=`<path d="M${left} ${Y(k)}H${right}" stroke="${k===0?'#dce2ee':'#e2e8f2'}" stroke-dasharray="${k===0?'none':'3 4'}"/><text x="${left-12}" y="${Y(k)+4}" text-anchor="end">${short(k)}</text>`
+  svg+=`<path d="M${left} ${Y(k)}H${right}" stroke="${k===0?'#dfd7ce':'#e8e1da'}" stroke-dasharray="${k===0?'none':'3 4'}"/><text x="${left-12}" y="${Y(k)+4}" text-anchor="end">${short(k)}</text>`
  }
  let gap=Math.ceil(n/Math.max(3,Math.floor((right-left)/52)));
  series[0].values.forEach((v,i)=>{if(i%gap===0&&(n-i>gap*.65||i===n-1)||i===n-1)svg+=`<text x="${X(i)}" y="${h-6}" text-anchor="middle">${v.label}</text>`});
@@ -58,10 +58,10 @@ function drawGraph(el){
   const path=curve(pts.map(([x,y])=>[x,y])),gid='shade'+id+'-'+j;
   svg+=`<defs><linearGradient x1="0" x2="0" y1="0" y2="1" id="${gid}"><stop offset="0" stop-color="${s.color}" stop-opacity=".16"/><stop offset="1" stop-color="${s.color}" stop-opacity=".015"/></linearGradient></defs>
   <path d="${path} L${pts.at(-1)[0]} ${Y(0)} H${pts[0][0]} Z" fill="url(#${gid})"/>
-  <path d="${path}" fill="none" stroke="${s.color}" stroke-width="2.7" stroke-linejoin="round"/>`;
+  <path d="${path}" fill="none" stroke="${s.color}" stroke-width="3" stroke-linejoin="round"/>`;
   if(n<=16)for(let [x,y] of pts)svg+=`<circle cx="${x}" cy="${y}" r="3.7" stroke="${s.color}" stroke-width="2" fill="white"/>`;
  }
- el.innerHTML=`<svg role="img" aria-label="Динамика показателя по периодам" width="${w}" height="${h}">${svg}<path class="hair" stroke="#7180a3" stroke-dasharray="4 3" visibility="hidden"/></svg>`;
+ el.innerHTML=`<svg role="img" aria-label="Динамика показателя по периодам" width="${w}" height="${h}">${svg}<path class="hair" stroke="#9b8270" stroke-dasharray="4 3" visibility="hidden"/></svg>`;
  let hair=el.querySelector('.hair'),focus=n-1;
  const show=i=>{
    const period=series[0].values[i],r=el.getBoundingClientRect();focus=i;
@@ -87,10 +87,10 @@ function trend(){
 }
 function splitCard(){
  let amounts=channels().map(m=>[m,stats(periodRows.filter(r=>r.m===m))]);
- let data=S.market==='both'?amounts.map(([m,r])=>[channelName(m),r.turn,palette[m]]):[['Себестоимость',view.cost,'#7886e1'],['Удержания',view.turn-view.pay,'#ed9a65'],['Результат',view.result,'#099477']];
+ let data=S.market==='both'?amounts.map(([m,r])=>[channelName(m),r.turn,palette[m]]):[['Себестоимость',view.cost,'#9279a1'],['Удержания',view.turn-view.pay,'#d6a177'],['Результат',view.result,'#3c8d70']];
  let total=sum(data,x=>Math.max(0,x[1])),a=0;
  let segments=data.map(([m,v,col])=>{let b=a;a+=Math.max(0,v)*100/(total||1);return `<circle cx="74" cy="74" r="60" pathLength="100" stroke="${col}" fill="none" stroke-width="18" stroke-dasharray="${Math.max(0,a-b-(a-b<100?.5:0))} 100" stroke-dashoffset="${-b}" transform="rotate(-90 74 74)"/>`}).join('');
- return `<article class="panel split"><h2>${S.market==='both'?'Доли продаж':'Структура продаж'}</h2><div class="pieWrap"><div class="donut"><svg viewBox="0 0 148 148"><circle cx="74" cy="74" r="60" fill="none" stroke="#eff2f8" stroke-width="18"/>${segments}</svg><div><b>${short(view.turn)}</b><small>продажи, ₽</small></div></div></div>
+ return `<article class="panel split"><h2>${S.market==='both'?'Доли продаж':'Структура продаж'}</h2><div class="pieWrap"><div class="donut"><svg viewBox="0 0 148 148"><circle cx="74" cy="74" r="60" fill="none" stroke="#f1ece6" stroke-width="18"/>${segments}</svg><div><b>${short(view.turn)}</b><small>продажи, ₽</small></div></div></div>
  <div class="splitRows">${data.map(([m,v,c])=>`<div><span class="legend"><i class="dot" style="background:${c}"></i>${m}</span><b>${rub(v)}</b><span>${v<0||total-view.turn>.01?'—':pct(div(v,view.turn))}</span></div>`).join('')}</div></article>`
 }
 function periodExport(series){
@@ -122,7 +122,7 @@ function alertLink(page,ic,title,txt,cls,filter){return `<button data-jump="${pa
 function stockDiff(){return D.items.filter(i=>i.m==='WB'&&i.actual!=null&&i.fbs!=null&&i.fbs+sum(D.items.filter(x=>x.m==='Ozon'&&x.parent===i.id),x=>x.fbs)>i.actual).length}
 function finance(){
  periodExport('months');const x=view;
- const charges=[['Комиссии, корректировки и прочие услуги',x.other,'#5b64c9'],['Логистика',x.log,'#e8945c'],['Реклама WB',x.ad,'#9371db'],['Эквайринг',x.bank,'#46a7bf'],['Хранение',x.store,'#697995'],['Штрафы',x.fee,'#ee7784']];
+ const charges=[['Комиссии, корректировки и прочие услуги',x.other,'#805b49'],['Логистика',x.log,'#d58d60'],['Реклама WB',x.ad,'#a3659a'],['Эквайринг',x.bank,'#5b969e'],['Хранение',x.store,'#877b69'],['Штрафы',x.fee,'#c36461']];
  let lines=[['Продажи после возвратов',x.turn],...charges.map(([name,v])=>[name,-v]),['После расходов площадок',x.pay],['Себестоимость',-x.cost],['Результат до налогов',x.result]];
  const credit=D.extra.credit.filter(r=>S.market!=='Ozon'&&r[0]>=S.from&&r[0]<=S.to);
  return `<div class="kpis">${[['Продажи',rub(x.turn),'В ценах продавца'],['После удержаний',rub(x.pay),pct(div(x.pay,x.turn))+' от продаж'],['Себестоимость',rub(x.cost),num(x.units)+' шт. нетто'],['Результат',rub(x.result),'Маржа '+pct(x.margin)]].map(([l,v,h])=>kpi(l,v,h)).join('')}</div>

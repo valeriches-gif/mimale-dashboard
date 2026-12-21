@@ -141,8 +141,14 @@ def html(bundle):
     if "</script" in script.lower():
         raise ValueError("Встроенный скрипт содержит закрывающий тег")
     digest = b64(hashlib.sha256(script.encode()).digest())
-    return asset("template.html").replace("@@HASH@@", digest).replace(
-        "@@CSS@@", asset("style.css")).replace("@@SCRIPT@@", script)
+    css = asset("style.css")
+    for subset in ("latin", "cyrillic"):
+        face = (APP / f"manrope-{subset}.woff2").read_bytes()
+        css = css.replace(f"@@{subset}@@", b64(face))
+    logo = b64((APP / "mimale-baby.png").read_bytes())
+    return (asset("template.html").replace("@@HASH@@", digest)
+            .replace("@@LOGO@@", logo).replace("@@CSS@@", css)
+            .replace("@@SCRIPT@@", script))
 
 
 def save(path, text):

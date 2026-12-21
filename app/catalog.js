@@ -5,7 +5,7 @@ function productStats(){
  })
 }
 function swatch(x){
- const theme=x.n.includes('pink')?['#ffebe9','#c87d78']:x.n.includes('дино')?['#ddf3e8','#528477']:x.n.includes('мишки')?['#fbead6','#a87e54']:x.n.includes('цветы')?['#f4e3fa','#ad7ac1']:['#e3ebff','#657fc7'];
+ const theme=x.n.includes('pink')?['#f7e5df','#ba7662']:x.n.includes('дино')?['#ddf3e8','#528477']:x.n.includes('мишки')?['#fbead6','#a87e54']:x.n.includes('цветы')?['#f0e2ed','#aa7e9f']:['#e3edf6','#6a89a0'];
  const body=x.n.includes('ползунки')?'<path d="M9 5h14l2 21h-7l-2-11-2 11H7Z"/><path d="M9 9h14"/>':'<path d="M10 5 4 10l4 4 2-1v9l4 4h4l4-4v-9l2 1 4-4-6-5h-3q-3 6-6 0Z"/><path d="M10 20q4 0 4 6m4 0q1-6 4-6"/>';
  return `<span class="swatch" style="background:${theme[0]};color:${theme[1]}"><svg width="26" height="26" viewBox="0 0 32 32" stroke="currentColor" fill="#ffffffc9" stroke-width="1.5" stroke-linejoin="round">${body}<path d="M16 15c-5-3-1-5 0-3 1-2 5 0 0 3Z" fill="currentColor" stroke="none"/></svg></span>`
 }
