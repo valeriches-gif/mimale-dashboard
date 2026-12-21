@@ -1,0 +1,33 @@
+__pycache__/
+data/
+work/
+Mimale_Audit.html
+Mimale_Audit_Costs.html
+Mimale_Ozon_Prices.html
+.env*
+*.key
+*.log
+*.key.*
+private/
+Mimale_Dashboard.html
+*.jsonl
+*.tsv
+*.xlsx
+*.csv
+__local__/
+node_modules/
+*.tmp
+# Older one-off audits and files containing account-specific constants
+/audit.template
+/prices.template
+/check_report.cjs
+/economics.py
+/funnel.py
+/oz_fin.py
+/oz_pricing.py
+/read_costs.py
+/report.py
+/wb_fin.py
+/test_*.py
+/Подключить.cmd
+/Как подключить.md
