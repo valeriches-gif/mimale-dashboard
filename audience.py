@@ -83,7 +83,7 @@ def ozon_reviews(api, ids):
     api.save("ozon_reviews", out)
 
 
-def wb_ads(api, ids):
+def wb_ads(api, ids, *, start=START):
     campaigns, cursors = {}, set()
     q = {"statuses": "7,9,11", "limit": 50}
     while True:
@@ -103,7 +103,7 @@ def wb_ads(api, ids):
         api.warnings("Не найдены кампании с подтверждёнными артикулами WB. Проверьте историю изменений.")
         return
     api.warnings("Реклама WB отобрана по текущему составу кампаний. Удалённые товары могли не попасть в выборку.")
-    for first, last in reversed(list(_months(START, api.end))):
+    for first, last in reversed(list(_months(start, api.end))):
         api.note(f"WB. Реклама за {first:%m.%Y}")
         active = [str(i) for i, t in campaigns.items()
                   if not t.get("created") or local_day(t["created"]) <= last]

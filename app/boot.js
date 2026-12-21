@@ -57,24 +57,64 @@ function decode(s){return Uint8Array.from(atob(s),x=>x.charCodeAt(0))}
 function showGate(){
   root.innerHTML=`<div class="gate"><section class="intro"><div class="vignette">${nightSky()}<h1>Магазин в цифрах</h1><p>Продажи, прибыль и запасы Mimale Baby<br>на Wildberries и Ozon</p></div></section>
   <section class="auth"><form id="unlock">${brand}<h2>Вход в аналитику</h2><p>Введите пароль магазина, чтобы открыть отчёт.</p>
-  <label for="key">Пароль</label><div class="secret">${icon('LockKeyhole',17)}<input type="password" id="key" autocomplete="current-password" spellcheck="false" autocapitalize="off" placeholder="Пароль магазина" required><button type="button" class="iconBtn" aria-label="Показать пароль" id="showKey">${icon('Eye')}</button></div>
+  <input type="text" name="username" value="Mimale Baby" autocomplete="username" hidden><label for="key">Пароль</label><div class="secret">${icon('LockKeyhole',17)}<input type="password" id="key" name="password" autocomplete="current-password" spellcheck="false" autocapitalize="off" placeholder="Пароль магазина" required><button type="button" class="iconBtn" aria-label="Показать пароль" id="showKey">${icon('Eye')}</button></div>
   <div id="msg" role="alert"></div><button class="btn primary" type="submit">Открыть отчёт ${icon('ArrowRight')}</button>
-  <div class="muted footnote">${icon('ShieldCheck')}<span>Данные расшифровываются в вашем браузере. Пароль остаётся на устройстве.</span></div></form></section></div>`;
+  <div class="muted footnote">${icon('ShieldCheck')}<span>Данные расшифровываются в вашем браузере. Пароль остаётся на устройстве.</span></div><button type="button" class="link openPhone" data-phone>Открыть на телефоне</button></form></section></div>`;
   const key=$('#key'),form=$('#unlock'),msg=$('#msg'),btn=form.querySelector('[type=submit]');
   $('#showKey').onclick=e=>{let b=e.currentTarget,hide=key.type==='text';key.type=hide?'password':'text';b.innerHTML=icon(hide?'Eye':'EyeOff');b.ariaLabel=hide?'Показать пароль':'Скрыть пароль'};
   if(!window.crypto?.subtle||!window.DecompressionStream){msg.textContent='Откройте ссылку HTTPS в свежей версии Chrome, Safari или Edge.';btn.disabled=true}
   form.onsubmit=async e=>{
     e.preventDefault();btn.disabled=true;msg.textContent='Открываем данные…';
-    let report;
+    let report,base;
     try{
       const enc=new TextEncoder(),c=crypto.subtle;
-      const base=await c.importKey('raw',enc.encode(key.value.trim()),'PBKDF2',false,['deriveKey']);
+      base=await c.importKey('raw',enc.encode(key.value.trim()),'PBKDF2',false,['deriveKey']);
       const aes=await c.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:decode(payload.salt),iterations:payload.rounds},base,{name:'AES-GCM',length:256},false,['decrypt']);
       const raw=await c.decrypt({name:'AES-GCM',iv:decode(payload.iv),additionalData:enc.encode('mimale-dashboard-v1')},aes,decode(payload.cipher));
       report=await unpack(raw);
     }catch{msg.textContent='Не удалось открыть отчёт. Проверьте пароль.';btn.disabled=false;key.focus();return}
-    key.value='';start(report)
+    key.value='';start(report);watchReport(base)
   };
+}
+function syncTime(){
+ return dt(D.updatedAt.slice(0,10))+' в '+D.updatedAt.slice(11,16)+' МСК'
+}
+function syncStatus(){
+ const today=iso(Date.now()+3*3600000),late=shift(today,-1)>D.end;
+ const when=D.updatedAt?'Обновлено '+syncTime():'Сохранённая выгрузка';
+ return `<button class="freshness ${late?'lag':''}" data-page="data"><i></i><span>Финансы по ${dt(D.end)} · ${when}</span>${icon('ChevronRight',14)}</button>`
+}
+function watchReport(base){
+ if(location.protocol!=='https:')return;
+ let last=0,busy=false,current=payload.iv;
+ async function check(){
+   if(document.hidden||busy||Date.now()-last<60000||modal.open)return;
+   if(document.activeElement.matches('input,select,textarea')||
+      (S.page==='fin'&&['#tax','#outside'].some(id=>$(id)?.value)))return;
+   busy=true;last=Date.now();
+   try{
+     const url=new URL('./',location.href);
+     url.searchParams.set('check',Math.floor(last/600000));
+     const r=await fetch(url,{cache:'no-store',mode:'same-origin',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(20000)});
+     if(!r.ok)return;
+     // Never execute another document. Accept only the authenticated data block.
+     const line=(await r.text()).match(/^const payload=(\{[^\n]+\});$/m);
+     if(!line)return;
+     const next=JSON.parse(line[1]);
+     if(next.iv===current||next.rounds!==payload.rounds||!next.cipher)return;
+     const aes=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:decode(next.salt),iterations:next.rounds},base,{name:'AES-GCM',length:256},false,['decrypt']);
+     const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(next.iv),additionalData:new TextEncoder().encode('mimale-dashboard-v1')},aes,decode(next.cipher));
+     const data=await unpack(raw);
+     if(modal.open||data.end<D.end||(D.updatedAt&&(!data.updatedAt||data.updatedAt<=D.updatedAt)))return;
+     if(document.activeElement.matches('input,select,textarea'))return;
+     current=next.iv;start(data,true);
+   }catch{/* Keep the last authenticated data when the connection is unavailable. */}
+   finally{busy=false}
+ }
+ document.addEventListener('visibilitychange',check);
+ window.addEventListener('online',check);
+ setInterval(check,600000);
+ check()
 }
 if(payload.plain)unpack(decode(payload.plain)).then(start).catch(()=>{root.textContent='Откройте файл в обновлённом браузере Chrome или Edge.'});
 else showGate();

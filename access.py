@@ -67,9 +67,9 @@ def reason(exc):
 
 
 class Reader:
-    def __init__(self, market, key, client, display, stop, root=DATA, *, end=END):
+    def __init__(self, market, key, client, display, stop, root=DATA, *, start=START, end=END):
         self.market = market
-        self.end = end
+        self.start, self.end = start, end
         self.display, self.stop = display, stop
         self.folder = root / market / datetime.now(MSK).strftime("%Y%m%d_%H%M%S_%f")
         self.last = {}
@@ -126,7 +126,7 @@ class Reader:
 
     def report(self, state):
         self.folder.mkdir(parents=True, exist_ok=True)
-        summary = dict(market=self.market, brand="Mimale Baby", start=str(START), end=str(self.end),
+        summary = dict(market=self.market, brand="Mimale Baby", start=str(self.start), end=str(self.end),
                        state=state, rows=self.counts, warnings=self.issues, errors=self.errors)
         dest = self.folder / "status.json"
         tmp = dest.with_suffix(".part")

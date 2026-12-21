@@ -74,7 +74,7 @@ def _finance(api, start, end, today, ids, period):
     if skipped:
         api.warnings(f"WB пропустил товарные строки без бренда ({skipped}). Принадлежность не установлена.")
     if any(common.values()):
-        api.warnings("WB сохранил общие строки без бренда отдельно. Их нельзя целиком отнести к Mimale Baby.")
+        api.warnings("WB сохранил общие строки без бренда отдельно для сверки расходов кабинета.")
     if not any(branded.values()):
         api.warnings(f"WB за {start} — {end} в отчётах {period} нет строк Mimale Baby.")
     return latest
@@ -107,7 +107,7 @@ def _funnel(api, first, last, ids, stocks, prefix="wb_funnel"):
             result.append({"product": product, "selected": item["statistic"]["selected"],
                            "currency": data.get("currency"), "requestedPeriod": interval})
             if isinstance(card.get("stocks"), dict) and card["stocks"]:
-                stocks[nm] = {**product, "stocks": card["stocks"], "observedAt": stamp}
+                stocks.setdefault(nm, {**product, "stocks": card["stocks"], "observedAt": stamp})
         offset += len(rows)
         if len(rows) < 1000:
             break
@@ -117,7 +117,7 @@ def _funnel(api, first, last, ids, stocks, prefix="wb_funnel"):
         api.warnings(f"WB за {first} — {last} в воронке нет товаров Mimale Baby.")
 
 
-def collect(api, start, end):
+def collect(api, start, end, *, funnel_start=None):
     """Возвращает только идентификаторы подтверждённых товаров бренда."""
     today = datetime.now(MSK).date()
     ids, stocks = set(), {}
@@ -138,8 +138,9 @@ def collect(api, start, end):
                 _finance(api, since, end, today, ids, "daily")
 
     api.run("WB. Финансовая детализация", finance)
-    first = max(start, today - 364 * DAY)
-    if first > start:
+    funnel_start = funnel_start or start
+    first = max(funnel_start, today - 364 * DAY)
+    if first > funnel_start:
         api.warnings(f"Воронка WB доступна за последние 365 дней. Начало доступного окна {first}.")
     for left, right in reversed(list(_months(first, end))):
         if not api.run(f"WB. Воронка {left:%m.%Y}",

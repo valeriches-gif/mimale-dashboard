@@ -146,8 +146,10 @@ def html(bundle):
         face = (APP / f"manrope-{subset}.woff2").read_bytes()
         css = css.replace(f"@@{subset}@@", b64(face))
     logo = b64((APP / "mimale-baby.png").read_bytes())
+    qr = b64((APP / "open-mobile.png").read_bytes())
     return (asset("template.html").replace("@@HASH@@", digest)
             .replace("@@LOGO@@", logo).replace("@@CSS@@", css)
+            .replace("@@QR@@", qr)
             .replace("@@SCRIPT@@", script))
 
 

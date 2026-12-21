@@ -106,7 +106,7 @@ function overview(){
  periodExport(S.bin);
  const results=productStats().filter(x=>x.turn>0||x.pay!==0),best=results.slice().sort((a,b)=>b.result-a.result).slice(0,5),low=results.filter(x=>x.result<-.01);
  const picks=best.map((x,j)=>`<tr><td><button data-sku="${x.key}" class="skuTitle">${swatch(x)}${esc(x.n)}</button></td><td>${badge(x.m)}</td><td>${num(x.units)}</td><td class="${x.result<0?'neg':'pos'}">${rub(x.result)}</td></tr>`).join('');
- const risks=stockDiff(),below=D.prices.rows.filter(x=>x.stage==='live'&&x.limit<x.guard);
+ const risks=stockDiff(),below=D.prices.rows.filter(x=>x.stage==='live'&&x.limit!=null&&x.limit<x.guard);
  return metrics()+`<div class="major">${trend()}${splitCard()}</div>
  <div class="major"><section class="panel"><div class="row"><h2>Лидеры по вкладу</h2>${go('goods','Все товары')}</div>
  <p class="muted hint">После себестоимости, до общих расходов кабинета</p>
@@ -139,14 +139,14 @@ function bindScenario(){
 }
 function sources(){
  const e=D.extra;
- return `<article class="panel"><h2>Покрытие данных</h2><div class="bridge">${[['Финансы Wildberries',range(D.start,e.wbEnd)],['Финансы Ozon с запуска',range(e.ozonFirst,e.ozonEnd)],['WB · реклама и воронка',range(D.start,D.baseline)],['Ozon · заказы',range('2026-09-20',D.baseline)],['Остатки WB / Ozon',dt(D.stockDates.WB)+' / '+dt(D.stockDates.Ozon)],['Пересчёт инвентаризации · снимок',dt(D.inventoryDate)],['Цены и лимиты Ozon',dt(D.prices.date)],['Себестоимость · неделя',D.costWeek]].map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>
- <p class="hint muted">Используется сохранённая выгрузка. Общий финансовый период заканчивается ${dt(D.end)}. ${e.wbPreliminaryFrom?'WB с '+dt(e.wbPreliminaryFrom)+' предварительный.':''} Файлы маркетинга, инвентаризации и цен обновляются отдельно.</p>
+ return `<article class="panel"><h2>Покрытие данных</h2><div class="bridge">${[['Финансы Wildberries',range(D.start,e.wbEnd)],['Финансы Ozon с запуска',range(e.ozonFirst,e.ozonEnd)],['WB · воронка по',dt(D.marketingDates?.wbFunnel||D.baseline)],['WB · реклама по',dt(D.marketingDates?.wbAds||D.baseline)],['WB · отзывы по',dt(D.marketingDates?.wbReviews||D.baseline)],['Ozon · заказы по',dt(D.marketingDates?.ozOrders||D.baseline)],['Остатки WB / Ozon',dt(D.stockDates.WB)+' / '+dt(D.stockDates.Ozon)],['Пересчёт инвентаризации · снимок',dt(D.inventoryDate)],['Последняя проверка цен Ozon',dt(D.prices.date)],['Себестоимость · неделя',D.costWeek]].map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>
+ <p class="hint muted">Используется сохранённая выгрузка. Общий финансовый период заканчивается ${dt(D.end)}. ${e.wbPreliminaryFrom?'WB с '+dt(e.wbPreliminaryFrom)+' предварительный.':''} Физический пересчёт и себестоимость обновляются вручную.</p>
  ${e.warnings.map(x=>`<p class="neg">${esc(x)}</p>`).join('')}</article>
  <div class="grid2"><section class="panel prose"><h2>Как читать отчёт</h2>
  <h3>Продажи и выкупы</h3><p>Продажи в ценах продавца и выкупленные единицы показаны за вычетом возвратов по дате начисления. Отказы до выкупа видны в воронке WB. Неполные месяцы включают только выбранные дни.</p>
  <h3>Результат магазина</h3><p>Начисления после расходов маркетплейсов минус себестоимость проданных единиц. Маржа — отношение результата к продажам. Для каждого артикула вклад считается до общих расходов, включая продвижение WB. Удержания кабинетов целиком относятся к Mimale Baby.</p>
  <h3>Сравнение</h3><p>Для целого месяца используем предыдущий месяц, для начала месяца — те же дни предыдущего месяца. В остальных случаях берём предшествующий период той же длины. Процент не показываем при неполной базе или неположительном исходном значении.</p>
- <h3>Обновление</h3><p>На компьютере с исходными отчётами запустите «Обновить аналитику.cmd». Пароли площадок и ключи в браузер не вводятся. Для публикации используется зашифрованная копия.</p></section>
+ <h3>Обновление</h3><p>${D.updatedAt?'Последняя автоматическая сборка '+syncTime()+'.':'Показан отчёт ручной сборки.'} После подключения обоих кабинетов компьютер проверяет выгрузки в 08:00 МСК или после входа в Windows. Если сверка не пройдена, остаётся последняя полная версия. Открытая страница проверяет наличие новой версии при возврате на вкладку и каждые 10 минут.</p></section>
  <section class="panel prose"><h2>Ограничения источников</h2><h3>Начисления</h3><p>${esc(e.expenseNote)} ${e.mixedCount?'Смешанных записей Ozon без контрольного итога — '+num(e.mixedCount)+'. Включены товарные строки на '+rub(e.mixedAmount,2)+'.':''}</p>
  <h3>Себестоимость</h3><p>Единая стоимость за неделю ${D.costWeek} действует на обеих площадках за весь период. Внешние платежи и налоги не включены. В разделе финансов можно оценить их влияние.</p>
  <h3>Спрос</h3><p>Ранние заказы и отзывы Ozon недоступны в выгрузке. Данные по рекламным кампаниям WB могут отличаться от финансового отчёта из-за дат списания.</p>

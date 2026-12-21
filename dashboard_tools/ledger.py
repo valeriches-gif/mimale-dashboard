@@ -243,20 +243,28 @@ def load_ozon(src):
                 require(delta == rub(r["total_amount"]), "Не сходится начисление Ozon")
 
 
+def read_export(path, market, start, end=None):
+    """Validate a specific run. Daily loads must never fall back to yesterday's export."""
+    meta = json.loads(path.read_text(encoding="utf-8-sig"))
+    require(meta["market"] == market and brand(meta["brand"]), "Другой бренд или площадка")
+    require(meta["state"] in ("finished", "partial"), "Выгрузка не завершена")
+    require(meta["start"] == str(start) and meta["end"] >= str(start), "Другой период выгрузки")
+    if end is not None:
+        require(meta["end"] == str(end), "Другая дата окончания выгрузки")
+        require(meta["state"] == "finished" and not meta["errors"], "Выгрузка не завершена")
+    first = date.fromisoformat(meta["start"])
+    last = date.fromisoformat(meta["end"])
+    dates = {str(first + timedelta(days=i)) for i in range((last - first).days + 1)}
+    src = Source(path.parent, meta, dates)
+    (load_wb if market == "WB" else load_ozon)(src)
+    return src
+
+
 def latest(root, market, warnings):
     folders = sorted((root / "data" / market).glob("*/status.json"), reverse=True)
     for path in folders:
         try:
-            meta = json.loads(path.read_text(encoding="utf-8-sig"))
-            require(meta["market"] == market and brand(meta["brand"]), "Другой бренд или площадка")
-            require(meta["state"] in ("finished", "partial"), "Выгрузка не завершена")
-            require(meta["start"] == START and meta["end"] >= START, "Другой период выгрузки")
-            first = date.fromisoformat(START)
-            last = date.fromisoformat(meta["end"])
-            dates = {str(first + timedelta(days=i)) for i in range((last - first).days + 1)}
-            src = Source(path.parent, meta, dates)
-            (load_wb if market == "WB" else load_ozon)(src)
-            return src
+            return read_export(path, market, START)
         except (OSError, ValueError, TypeError, ArithmeticError, KeyError, AttributeError) as err:
             why = str(err) if isinstance(err, InvalidExport) else "Проверьте файлы и формат данных"
             warnings.append(f"{market} · {path.parent.name} пропущена. {why}")
@@ -269,6 +277,12 @@ def build(root: Path) -> dict:
     warnings = []
     wb = latest(Path(root), "WB", warnings)
     oz = latest(Path(root), "Ozon", warnings)
+    return combine(wb, oz, warnings)
+
+
+def combine(wb: Source, oz: Source, warnings: list) -> dict:
+    start = min(wb.dates)
+    require(start == min(oz.dates), "Начало периода WB и Ozon не совпало")
     wb_end, oz_end = max(wb.dates), max(oz.dates)
     end = min(wb_end, oz_end)
     if wb_end != oz_end:
@@ -280,15 +294,21 @@ def build(root: Path) -> dict:
     )
     preliminary = min((d for d in wb.preliminary if d <= end), default=None)
     credit = sorted([d, float(p), float(i)] for d, (p, i) in wb.credit.items() if d <= end)
-    mixed = [v for d, v in oz.mixed if d <= end]
+    mixed = defaultdict(list)
+    for d, v in oz.mixed:
+        if d <= end:
+            mixed[d].append(v)
+    mixed_days = [[d, len(values), sum(values, ZERO)] for d, values in sorted(mixed.items())]
     extra = dict(
         wbEnd=wb_end, ozonEnd=oz_end, wbPreliminaryFrom=preliminary,
         ozonFirst=min((d for d, _ in oz.amounts if d <= end), default=None),
         wbSource=wb.folder.name, ozonSource=oz.folder.name, credit=credit,
         principal=round(sum(c[1] for c in credit), 2), interest=round(sum(c[2] for c in credit), 2),
-        mixedAmount=float(sum(mixed, ZERO)), mixedCount=len(mixed), warnings=warnings,
+        mixedAmount=float(sum((v for _, _, v in mixed_days), ZERO)),
+        mixedCount=sum(count for _, count, _ in mixed_days),
+        mixedDays=[[day, count, float(v)] for day, count, v in mixed_days], warnings=warnings,
         expenseNote="Штрафы WB включают штрафы по кабинету и по товарам. "
                     "На Ozon в эту графу входит превышение индекса ошибок, в хранение — "
                     "размещение на складах Ozon. Реклама показана по удержаниям WB.",
     )
-    return dict(start=START, end=end, rows=rows, extra=extra)
+    return dict(start=start, end=end, rows=rows, extra=extra)

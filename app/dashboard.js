@@ -14,12 +14,17 @@ const palette={WB:'#a35295',Ozon:'#3e7ec9',both:'#814d38',result:'#337b62',units
 const badge=m=>`<span class="badge ${m==='WB'?'wb':'oz'}">${m==='WB'?'WB':'Ozon'}</span>`;
 let D,idx,all,view,compare,periodRows,groups,exportRows=[],exportName;
 const S={page:'home',market:'both',from:null,to:null,metric:'turn',bin:'auto',term:'',filter:'any',sort:'result',desc:true,stockMode:'model',priceStatus:'live'};
-function start(report){
+function start(report,keep=false){
+ const prior=D;
  D=report;idx=new Map(D.items.map(i=>[i.m+i.id,i]));
  all=D.rows.map(([day,m,id,sold,ret,turn,log,ad,pay,fee,store,bank])=>{
    const units=sold-ret,cost=units*(idx.get(m+id)?.unit??0);
    return {day,m,id,sold,ret,units,turn,log,ad,pay,fee,store,bank,cost,result:pay-cost,common:id?0:-pay};
  });
+ if(keep){
+   if(S.to===prior.end)S.to=D.end;
+   render();return
+ }
  S.from=D.start;S.to=D.end;
  S.page=navs.some(n=>n[0]===location.hash.slice(1))?location.hash.slice(1):'home';
  render();
@@ -72,7 +77,7 @@ function shell(){
 </div></header>
  ${timed()?`<div class="filters"><div class="seg" id="market">${[['both','Все площадки'],['WB','Wildberries'],['Ozon','Ozon']].map(([key,title])=>`<button class="${key===S.market?'active':''}" data-market="${key}">${key!=='both'?`<i class="dot" style="background:${palette[key]}"></i>`:''}${title}</button>`).join('')}</div>
  <span class="caption">${compare?'Сравнение с '+compare.label:'По датам финансовых отчётов'}</span></div>`:''}
- <div id="content" class="stack"></div><footer><span>Mimale Baby</span><button class="link" data-page="data">Как считаются показатели ${icon('CircleHelp',14)}</button></footer></section></div>`
+ ${S.page==='home'?syncStatus():''}<div id="content" class="stack"></div><footer><span>Mimale Baby</span><button class="link openPhone" data-phone>Открыть на телефоне</button><button class="link" data-page="data">Как считаются показатели ${icon('CircleHelp',14)}</button></footer></section></div>`
 }
 function render(){
  tip.hidden=true;graphs=[];calc();exportRows=[];root.innerHTML=shell();
@@ -108,6 +113,7 @@ function calendar(){
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.hasAttribute('data-close'))modal.close();
+ if(b.hasAttribute('data-phone'))popup('Открыть на телефоне',$('#qr').innerHTML);
  if(b.hasAttribute('data-lock'))location.reload();
  if(b.dataset.page)choosePage(b.dataset.page);
  if(b.dataset.jump)choosePage(b.dataset.jump,b.dataset.filter);

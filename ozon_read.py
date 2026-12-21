@@ -117,7 +117,10 @@ def _catalog(api):
                 continue
             row = items[key]
             row.update(_pick(p, "offer_id", "name", "price", "currency_code",
-                             "old_price", "is_archived", "created_at"))
+                             "old_price", "min_price", "is_autoarchived", "visibility_details",
+                             "is_archived", "created_at"))
+            row["is_created"] = (p.get("statuses") or {}).get("is_created")
+            row["status_name"] = (p.get("statuses") or {}).get("status_name")
             stocks = p.get("stocks")
             if isinstance(stocks, dict):
                 stocks = stocks.get("stocks")
@@ -232,25 +235,27 @@ def _types(api):
                             for t in data["accrual_types"]])
 
 
-def collect(api, start, end):
-    if start > end:
+def collect(api, start, end, *, orders_start=None):
+    if start > end or (orders_start is not None and orders_start > start):
         raise ValueError("Проверьте границы периода Ozon.")
     skus = _catalog(api)
     if not skus:
         return
     api.note(f"Ozon. Подтверждено SKU Mimale Baby — {len(skus)}.")
     orders, ledger, separate = [], [], []
-    status = {str(start + timedelta(days=i)): dict(date=str(start + timedelta(days=i)),
-              orders_loaded=False, finance_loaded=False) for i in range((end-start).days+1)}
+    since = orders_start or start
+    status = {str(since + timedelta(days=i)): dict(date=str(since + timedelta(days=i)),
+              orders_loaded=False, finance_loaded=False) for i in range((end-since).days+1)}
     api.run("Ozon, справочник начислений", lambda: _types(api))
     quota = iter(range(50))
     for kind in ("finance", "orders"):
         last, consecutive = end, 0
+        begin = start if kind == "finance" else since
         if kind == "orders":
             api.note("Ozon. Заказы запрашиваются с паузой в минуту. Доступная история "
                      "зависит от подписки. Отсутствие строк не подтверждает нулевые продажи.")
-        while last >= start:
-            first = last if kind == "finance" else max(start, last - timedelta(days=27))
+        while last >= begin:
+            first = last if kind == "finance" else max(begin, last - timedelta(days=27))
 
             def read():
                 if kind == "finance":
@@ -272,7 +277,7 @@ def collect(api, start, end):
             if kind == "finance" and (end-last).days % 30 == 0:
                 api.note(f"Ozon. Обработаны начисления по {last} в обратном порядке.")
             last = first - timedelta(days=1)
-        gaps = sum(not row[kind + "_loaded"] for row in status.values())
+        gaps = sum(not row[kind + "_loaded"] for day, row in status.items() if day >= str(begin))
         if gaps:
             api.warnings(f"Ozon {kind}. Не загружено дней — {gaps}. См. ozon_coverage.")
         if kind == "finance":
@@ -283,10 +288,13 @@ def collect(api, start, end):
                              "сохранены позиции бренда без общей суммы.")
         else:
             api.save("ozon_orders", orders)
-            if orders and min(r["date"] for r in orders) > str(start):
+            if orders_start is not None:
+                api.save("ozon_order_coverage", [
+                    dict(date=day, orders_loaded=row["orders_loaded"]) for day, row in status.items()])
+            if orders and min(r["date"] for r in orders) > str(since):
                 api.warnings("Ozon. Первая строка заказов за " + min(r["date"] for r in orders)
                              + ". Ранние даты нужно сверить с доступным периодом аналитики.")
-        api.save("ozon_coverage", list(status.values()))
+        api.save("ozon_coverage", [r for day, r in status.items() if day >= str(start)])
     if not orders or not ledger:
         api.warnings("Ozon. Одна из выгрузок пуста. Проверьте период и доступ к аналитике.")
     return skus

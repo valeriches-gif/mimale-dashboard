@@ -181,3 +181,11 @@ button:disabled{opacity:.7;cursor:progress}
  .plot text{font-size:11px}
  .tall :is(td,th):first-child{min-width:113px}
 }
+.openMobile{text-align:center;margin:10px auto 16px;max-width:380px;color:#664f3f}
+.openMobile img{display:block;max-width:100%;height:auto;margin:auto}
+.openMobile small{color:#81685c}
+.auth .openPhone{align-self:center;margin-top:18px;font-size:14px;color:#80523e}
+.freshness{display:flex;align-items:center;text-align:left;gap:8px;font-size:12px;line-height:1.55;color:#6b5648;padding:0 0 14px;background:none;border:0}
+.freshness i{flex:none;width:7px;height:7px;border-radius:50%;background:#428164}
+.freshness.lag i{background:#c18838}
+@media(max-width:690px){.openPhone{display:none!important}.freshness{font-size:11px}}

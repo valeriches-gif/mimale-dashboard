@@ -52,23 +52,23 @@ function drawGoods(){
  $('#list').innerHTML=`<table>${gridHead(cols)}<tbody>${list.map(x=>`<tr><td><button class="skuTitle" data-sku="${x.key}">${swatch(x)}<span>${esc(x.n)}<small>${esc(x.id)}</small></span></button></td><td>${badge(x.m)}</td><td>${num(x.units)}</td><td>${rub(x.turn)}</td><td class="${numClass(x.result)}">${rub(x.result,2)}</td><td>${rub(x.per)}</td><td>${pct(x.margin)}</td><td>${num(x.ret)}</td><td>${rub(x.unit)}</td><td>${rub(x.log)}</td><td>${num(x.fbo)}</td><td>${num(x.fbs)}</td></tr>`).join('')}</tbody></table>`+(!list.length?'<p class="muted hint">Нет совпадений. Измените запрос или фильтр.</p>':'')
 }
 function pricing(){
- const prices=D.prices,live=prices.rows.filter(x=>x.stage==='live'),changed=prices.rows.filter(x=>x.previous),low=live.filter(x=>x.guard!=null&&x.limit<x.guard);
+ const prices=D.prices,live=prices.rows.filter(x=>x.stage==='live'),changed=prices.rows.filter(x=>x.previous),low=live.filter(x=>x.guard!=null&&x.limit!=null&&x.limit<x.guard);
  return `<div class="kpis">${kpi('В продаже',num(live.length),'Снимок на '+dt(prices.date))+kpi('Новая цена',num(changed.filter(x=>x.seller!==x.previous[0]).length),'Артикулы с изменением')+kpi('Новый лимит',num(changed.filter(x=>x.limit!==x.previous[1]).length),'Для акций и стратегий')+kpi('Лимит ниже порога',num(low.length),'Среди активных товаров')}</div>
- <div class="panel"><h2>Цены и расчёт на единицу</h2><p class="hint muted">Снимок на ${dt(prices.date)}. Нажмите на артикул для расчёта. «При цене» и «При лимите» — оценка после себестоимости и расходов площадки. Цена покупателя может отличаться.</p>
+ <div class="panel"><h2>Цены и расчёт на единицу</h2><p class="hint muted">Проверка цен на ${dt(prices.date)}. Если данные старше, под значением стоит дата среза. Нажмите на артикул для расчёта. «При цене» и «При лимите» — оценка после себестоимости и расходов площадки. Цена покупателя может отличаться.</p>
  ${controls([['live','В продаже'],['changed','Изменённые'],['risk','Лимит ниже порога'],['off','Сняты с продажи'],['ready','Без запаса'],['all','Весь каталог']],S.priceStatus)}</div>
  <div class="note">${icon('Calculator')}<span>Модель на основе начислений Ozon по ${dt(D.baseline)}. В базовом сценарии остаётся ${pct(prices.rate)} от цены до логистики и прочих расходов, в стрессовом — ${pct(prices.stressRate)}. Это оценка, фактическое начисление зависит от заказа. Настройки в Ozon приложение не меняет.</span></div>`
 }
 function projected(x,price,log,stress=false){
- if(x.unit==null)return null;const p=D.prices;
+ if(x.unit==null||price==null||log==null)return null;const p=D.prices;
  return price*(stress?p.stressRate:p.rate)-x.unit-log-p.extra-(stress?p.stress:p.common)
 }
 function drawPrices(){
- let list=D.prices.rows.filter(x=>matchesSearch(x)&&({live:x.stage==='live',all:true,changed:!!x.previous,risk:x.stage==='live'&&x.guard!=null&&x.limit<x.guard,off:x.stage==='off',ready:x.stage==='ready'})[S.priceStatus]).map(x=>({...x,result:projected(x,x.seller,x.risk),low:projected(x,x.limit,x.risk)}));
+ let list=D.prices.rows.filter(x=>matchesSearch(x)&&({live:x.stage==='live',all:true,changed:!!x.previous,risk:x.stage==='live'&&x.guard!=null&&x.limit!=null&&x.limit<x.guard,off:x.stage==='off',ready:x.stage==='ready'})[S.priceStatus]).map(x=>({...x,result:projected(x,x.seller,x.risk),low:projected(x,x.limit,x.risk)}));
  order(list);
  const cols=[['n','Артикул'],['seller','Цена'],['limit','Лимит'],['guard','Порог'],['result','При цене'],['low','При лимите'],['unit','Себест.'],['fbo','FBO'],['fbs','FBS']];
  exportName='Ozon_'+D.prices.date;exportRows=[['SKU',...cols.map(c=>c[1]),'Старая цена','Старый лимит','Ссылка'],...list.map(x=>[x.id,...cols.map(c=>x[c[0]]),...(x.previous||['','']),productLink('Ozon',x.id)])];
  $('#matches').textContent=list.length+' поз.';
- const amount=(x,i)=>`${rub(i?x.limit:x.seller)}${x.previous&&x.previous[i]!==[x.seller,x.limit][i]?`<small>было ${rub(x.previous[i])}</small>`:''}`;
+ const amount=(x,i)=>{const at=i?x.limitDate:x.priceDate;return `${rub(i?x.limit:x.seller)}${x.previous&&x.previous[i]!==[x.seller,x.limit][i]?`<small>было ${rub(x.previous[i])}</small>`:''}${at&&at!==D.prices.date?`<small>на ${dt(at)}</small>`:''}`};
  $('#list').innerHTML=`<table>${gridHead(cols)}<tbody>${list.map(x=>`<tr><td><button data-price="${esc(x.id)}" class="skuTitle">${swatch(x)}<span>${esc(x.n)}<small>${esc(x.id)} ${x.previous?' · изменено':''}</small></span></button></td><td>${amount(x,0)}</td><td>${amount(x,1)}</td><td>${rub(x.guard)}</td><td class="${numClass(x.result)}">${rub(x.result,2)}</td><td class="${numClass(x.low)}">${rub(x.low,2)}</td><td>${rub(x.unit)}</td><td>${num(x.fbo)}</td><td>${num(x.fbs)}</td></tr>`).join('')}</tbody></table>`+(!list.length?'<p class="hint muted">Нет позиций по этому фильтру.</p>':'')
 }
 function priceModal(id){
