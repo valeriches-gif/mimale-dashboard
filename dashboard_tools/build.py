@@ -135,13 +135,14 @@ def asset(name):
 
 
 def html(bundle):
-    parts = ("icons.js", "dashboard.js", "summary.js", "catalog.js", "inventory.js", "marketing.js", "boot.js")
+    parts = ("icons.js", "dashboard.js", "summary.js", "catalog.js", "inventory.js", "marketing.js",
+             "settings.js", "staff.js", "boot.js")
     script = "'use strict';\nconst payload=" + json.dumps(bundle) + ";\n"
     script += "\n".join(asset(k) for k in parts)
     if "</script" in script.lower():
         raise ValueError("Встроенный скрипт содержит закрывающий тег")
     digest = b64(hashlib.sha256(script.encode()).digest())
-    css = asset("style.css")
+    css = "\n".join(asset(k) for k in ("style.css", "settings.css", "staff.css"))
     for subset in ("latin", "cyrillic"):
         face = (APP / f"manrope-{subset}.woff2").read_bytes()
         css = css.replace(f"@@{subset}@@", b64(face))
@@ -160,12 +161,27 @@ def save(path, text):
     os.replace(temp, path)
 
 
+def encrypted(data, payload, secret, members=None):
+    if __package__:
+        from . import accounts
+    else:
+        import sys
+        sys.path.insert(0, str(ROOT))
+        from dashboard_tools import accounts
+    box = seal(payload, secret)
+    if members is None:
+        members = accounts.read()
+    if members:
+        box["members"] = accounts.boxes(data, members)
+    return html(box)
+
+
 def main():
     data = dataset()
     raw = json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
     payload = gzip.compress(raw, mtime=0)
     secret = passphrase()
-    hosted = html(seal(payload, secret))
+    hosted = encrypted(data, payload, secret)
     if secret.decode() in hosted or '"plain":' in hosted:
         raise ValueError("Отмена публикации. Обнаружены локальные данные")
     local = html({"plain": b64(payload)})

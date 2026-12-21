@@ -56,8 +56,8 @@ def run(force=False, log=print):
         return
     with locked():
         try:
-            if not vault.FILE.exists():
-                status("Ожидается подключение WB и Ozon. Откройте «Настроить автообновление.cmd».")
+            if not vault.ready():
+                status("Ожидается подключение обеих площадок. Проверьте раздел «Настройки».")
                 if not force:
                     return
             log("Проверяю доступ к сайту…")
@@ -83,6 +83,7 @@ def run(force=False, log=print):
                     raise SafeError("Проверка сохранённого отчёта не пройдена.")
             log("Отправляю зашифрованный отчёт на сайт…")
             publish.publish(hosted, head)
+            (build.VAULT / "team-pending.txt").unlink(missing_ok=True)
             build.save(build.ROOT / "Mimale_Dashboard.html", local)
             text = f"Опубликованы финансы по {end:%d.%m.%Y}. Обновление страницы занимает несколько минут."
             status(text + "\n" + "\n".join(data["extra"]["warnings"]))

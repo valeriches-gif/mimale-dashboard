@@ -50,14 +50,21 @@ function nightSky(){
 async function unpack(bytes){
   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
   const d=await new Response(stream).json();
-  if(!Array.isArray(d.rows)||!d.items||!d.start||!d.end)throw Error('format');
+  if((!Array.isArray(d.rows)&&d.access?.role!=='stock')||!d.items||!d.start||!d.end)throw Error('format');
   return d;
 }
 function decode(s){return Uint8Array.from(atob(s),x=>x.charCodeAt(0))}
+function staffBox(bundle,selector){return selector?bundle.members?.[selector]:bundle}
+async function decryptReport(base,box){
+ if(!box||box.rounds!==600000)throw Error('format');
+ const aes=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:decode(box.salt),iterations:box.rounds},base,{name:'AES-GCM',length:256},false,['decrypt']);
+ const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(box.iv),additionalData:new TextEncoder().encode('mimale-dashboard-v1')},aes,decode(box.cipher));
+ return unpack(raw)
+}
 function showGate(){
   root.innerHTML=`<div class="gate"><section class="intro"><div class="vignette">${nightSky()}<h1>Магазин в цифрах</h1><p>Продажи, прибыль и запасы Mimale Baby<br>на Wildberries и Ozon</p></div></section>
-  <section class="auth"><form id="unlock">${brand}<h2>Вход в аналитику</h2><p>Введите пароль магазина, чтобы открыть отчёт.</p>
-  <input type="text" name="username" value="Mimale Baby" autocomplete="username" hidden><label for="key">Пароль</label><div class="secret">${icon('LockKeyhole',17)}<input type="password" id="key" name="password" autocomplete="current-password" spellcheck="false" autocapitalize="off" placeholder="Пароль магазина" required><button type="button" class="iconBtn" aria-label="Показать пароль" id="showKey">${icon('Eye')}</button></div>
+  <section class="auth"><form id="unlock">${brand}<h2>Вход в аналитику</h2><p>Введите пароль владельца или сотрудника.</p>
+  <input type="text" name="username" value="Mimale Baby" autocomplete="username" hidden><label for="key">Пароль</label><div class="secret">${icon('LockKeyhole',17)}<input type="password" id="key" name="password" autocomplete="current-password" spellcheck="false" autocapitalize="off" placeholder="Ваш пароль" required><button type="button" class="iconBtn" aria-label="Показать пароль" id="showKey">${icon('Eye')}</button></div>
   <div id="msg" role="alert"></div><button class="btn primary" type="submit">Открыть отчёт ${icon('ArrowRight')}</button>
   <div class="muted footnote">${icon('ShieldCheck')}<span>Данные расшифровываются в вашем браузере. Пароль остаётся на устройстве.</span></div><button type="button" class="link openPhone" data-phone>Открыть на телефоне</button></form></section></div>`;
   const key=$('#key'),form=$('#unlock'),msg=$('#msg'),btn=form.querySelector('[type=submit]');
@@ -66,14 +73,15 @@ function showGate(){
   form.onsubmit=async e=>{
     e.preventDefault();btn.disabled=true;msg.textContent='Открываем данные…';
     let report,base;
+    const selector=key.value.trim().match(/^MB-([A-HJ-NP-Z2-9]{8})(?:-[A-HJ-NP-Z2-9]{6}){5}$/)?.[1];
     try{
       const enc=new TextEncoder(),c=crypto.subtle;
       base=await c.importKey('raw',enc.encode(key.value.trim()),'PBKDF2',false,['deriveKey']);
-      const aes=await c.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:decode(payload.salt),iterations:payload.rounds},base,{name:'AES-GCM',length:256},false,['decrypt']);
-      const raw=await c.decrypt({name:'AES-GCM',iv:decode(payload.iv),additionalData:enc.encode('mimale-dashboard-v1')},aes,decode(payload.cipher));
-      report=await unpack(raw);
+      report=await decryptReport(base,staffBox(payload,selector));
+      if(!!report.access!==!!selector)throw Error('role');
+      if(!selector)settingsAccess(base);
     }catch{msg.textContent='Не удалось открыть отчёт. Проверьте пароль.';btn.disabled=false;key.focus();return}
-    key.value='';start(report);watchReport(base)
+    key.value='';start(report);watchReport(base,selector)
   };
 }
 function syncTime(){
@@ -84,11 +92,11 @@ function syncStatus(){
  const when=D.updatedAt?'Обновлено '+syncTime():'Сохранённая выгрузка';
  return `<button class="freshness ${late?'lag':''}" data-page="data"><i></i><span>Финансы по ${dt(D.end)} · ${when}</span>${icon('ChevronRight',14)}</button>`
 }
-function watchReport(base){
- if(location.protocol!=='https:')return;
+function watchReport(base,selector){
+ if(location.protocol!=='https:'&&location.origin!==localSettingsOrigin)return;
  let last=0,busy=false,current=payload.iv;
  async function check(){
-   if(document.hidden||busy||Date.now()-last<60000||modal.open)return;
+   if(document.hidden||busy||Date.now()-last<60000||modal.open||S.page==='settings')return;
    if(document.activeElement.matches('input,select,textarea')||
       (S.page==='fin'&&['#tax','#outside'].some(id=>$(id)?.value)))return;
    busy=true;last=Date.now();
@@ -102,9 +110,10 @@ function watchReport(base){
      if(!line)return;
      const next=JSON.parse(line[1]);
      if(next.iv===current||next.rounds!==payload.rounds||!next.cipher)return;
-     const aes=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:decode(next.salt),iterations:next.rounds},base,{name:'AES-GCM',length:256},false,['decrypt']);
-     const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(next.iv),additionalData:new TextEncoder().encode('mimale-dashboard-v1')},aes,decode(next.cipher));
-     const data=await unpack(raw);
+     const box=staffBox(next,selector);
+     if(!box){if(selector&&next.members?.[selector]===undefined){root.replaceChildren();location.reload()}return}
+     const data=await decryptReport(base,box);
+     if(!!data.access!==!!selector||S.page==='settings')return;
      if(modal.open||data.end<D.end||(D.updatedAt&&(!data.updatedAt||data.updatedAt<=D.updatedAt)))return;
      if(document.activeElement.matches('input,select,textarea'))return;
      current=next.iv;start(data,true);
@@ -113,6 +122,7 @@ function watchReport(base){
  }
  document.addEventListener('visibilitychange',check);
  window.addEventListener('online',check);
+ window.addEventListener('checkReport',()=>{last=0;check()});
  setInterval(check,600000);
  check()
 }

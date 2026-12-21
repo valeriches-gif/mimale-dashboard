@@ -59,7 +59,7 @@ class Snapshots(unittest.TestCase):
         data = sample("2026-05-01", "2026-12-18")
         data["unique"] = "private-test-value"
         secret = b"temporary-example-phrase"
-        page, local = snapshot.render(data, secret)
+        page, local = snapshot.render(data, secret, members=[])
         self.assertNotIn(data["unique"], page)
         self.assertNotIn(secret.decode(), page)
         with self.assertRaises(SafeError):

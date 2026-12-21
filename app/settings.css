@@ -1,0 +1,68 @@
+#mbSettings,#stMain{display:grid;gap:var(--gap);min-width:0}
+#mbSettings{max-width:1220px}
+.stNav,.stRun,.stActions,.stHead,.stPerson,.stTabs,.stFlag,.stNav>span,.stTabs button,.stFoot,.stOffline{display:flex;align-items:center;gap:12px}
+.stNav,.stRun{justify-content:space-between}
+.stNav{border-bottom:1px solid var(--line);margin-bottom:3px}
+.stNav>span{font-size:13px;color:var(--mute);gap:7px}
+.stNav>span svg{width:17px}
+.stTabs{gap:26px}
+.stTabs button{padding:10px 0 14px;gap:8px;font-size:15px;font-weight:650;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px}
+.stTabs button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+.stTabs button:hover{color:var(--accent)}
+.stCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
+.stCard{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.stTag{width:65px;height:49px;display:grid;place-items:center;position:relative;font-size:17px;font-weight:800;letter-spacing:-.04em;border-radius:10px}
+.stTag.WB{color:#943678;background:#f8e9f2}
+.stTag.Ozon{color:#265fa9;background:#e6f0ff}
+.stTag:after{content:'';position:absolute;inset:4px;border:1px dashed currentColor;opacity:.38;border-radius:7px}
+.stFlag{gap:6px;color:var(--mute);font-size:12px;margin-top:3px}
+.stFlag:before{content:'';width:7px;height:7px;border-radius:50%;background:#cbb39a}
+.stFlag.on{color:var(--ok)}.stFlag.on:before{background:#318667}.stFlag.warn:before{background:#ad5146}
+.stHelp,.stRun p,.stOffline p,.stRoles p{font-size:14px;color:var(--mute)}
+.stHelp{margin:19px 0 8px;max-width:58ch}
+.stCard .stExternal{margin:0 0 20px;font-weight:650;font-size:13px}
+.stCard form,#stEdit,.stDialog{display:grid;gap:15px;min-width:0;width:100%}
+.stCard form{margin-top:auto}
+.stCard label,.stDialog label{display:grid;gap:6px;font-size:13px;font-weight:680;min-width:0}
+.stCard input,.stDialog input,.stDialog select{width:100%;height:44px;font-size:14px;font-weight:500;min-width:0}
+.stCard input[type=password]{letter-spacing:1px}
+.stCard input::placeholder{letter-spacing:normal}
+.stCard .btn,.stRun .btn,.stDialog .btn{min-height:42px;justify-content:center}
+.stActions{gap:10px;flex-wrap:wrap}
+.stDetail{font-size:12px;width:100%;padding:12px 0;border-top:1px solid var(--line);margin-bottom:10px}
+.stDetail div{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.stDetail p{color:var(--mute);margin-top:5px}
+.stRun{gap:20px}.stRun>.btn{flex-shrink:0}.stRun p{margin-top:5px}.stRun small{margin-top:8px;overflow-wrap:anywhere}
+.stFoot{align-items:flex-start;gap:8px;color:var(--mute);font-size:13px;line-height:1.55}.stFoot svg{margin-top:2px}
+#mbSettings button:disabled,.stDialog button:disabled{opacity:.52;cursor:default}
+#stNotice{background:#e8f4ec;color:#2d684f;padding:12px 16px;font-size:14px;border-radius:10px}
+#stNotice.bad{color:#943b38;background:#fbece8}
+.stTeam>.stRun{margin-bottom:20px}
+.stPerson{border-top:1px solid var(--line);padding:17px 0}
+.stPerson:last-child{padding-bottom:0}
+.stName{flex:1;min-width:0;overflow-wrap:anywhere}
+.stAvatar,.stLock{display:grid;place-items:center;background:#f6eee4;color:var(--accent);width:40px;height:40px;border-radius:50%;font-weight:750;flex-shrink:0}
+.stRoles h2{margin-bottom:12px}
+.stRoles>div{display:grid;grid-template-columns:22px 115px minmax(0,1fr);align-items:baseline;gap:10px;padding:13px 0;border-top:1px solid var(--line)}
+.stRoles svg{align-self:start;margin-top:2px;color:var(--accent)}
+.stRoles>div:last-child{padding-bottom:0}
+.stDialog .stActions [data-cmd=delete]{color:#a03939}
+.stDialog #stPass{font:600 16px Consolas,monospace}
+.stOffline{align-items:flex-start;gap:18px}.stOffline p{max-width:70ch;margin:12px 0}.stOffline p:last-child{margin-bottom:0}
+.stLoading{color:var(--mute)}
+.account>div{min-width:0;overflow-wrap:anywhere}
+@media(max-width:900px){
+ .stCards{grid-template-columns:minmax(0,1fr)}
+ .stRun{flex-wrap:wrap;gap:14px}
+ .stRun>.btn{flex-shrink:1}
+}
+@media(max-width:680px){
+ .stNav>span{display:none}.stTabs{gap:20px}.stTabs button{font-size:14px}
+ .stCard input,.stDialog input,.stDialog select{font-size:16px}
+ .stCard input::placeholder{font-size:13px}
+ .stRun>.btn,.stActions .btn{flex:auto}
+ .stRoles>div{grid-template-columns:20px 1fr;gap:5px 10px}.stRoles p{grid-column:2}
+ .stOffline{display:block}.stLock{margin-bottom:14px}
+ .stPerson{flex-wrap:wrap;gap:9px}.stPerson .btn{font-size:12px}.stName{min-width:94px}
+ .stFoot{font-size:12px}.stHelp{margin-top:13px}
+}

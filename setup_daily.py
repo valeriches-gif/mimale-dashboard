@@ -1,61 +1,13 @@
 """Connect the two seller accounts locally, then run one dashboard update."""
-from datetime import datetime, timedelta
 from queue import Empty, Queue
-from threading import Event, Thread
+from threading import Thread
 import tkinter as tk
 from tkinter import ttk
 import webbrowser
 
-from access import MSK, OZ, Reader, SafeError, normalized
+from access import SafeError
 from connect import LINKS
-from dashboard_tools import vault
-from ozon_read import INFO
-from wb_read import FUNNEL
-
-
-def verify_accounts(wb, client, ozon, report, log):
-    """Confirm read-only permissions and match both accounts against the prior report."""
-    for market, key in (("WB", wb), ("Ozon", ozon)):
-        if not (key.isascii() and key.isprintable() and " " not in key and len(key) >= 12):
-            raise SafeError(f"{market}. Вставьте ключ целиком, без пробелов.")
-    if not (client.isascii() and client.isdigit()):
-        raise SafeError("В поле Client ID вставьте цифры из настроек Ozon.")
-
-    log("Проверяю права и артикулы Wildberries…")
-    api = Reader("WB", wb, "", lambda _: None, Event())
-    try:
-        api.verify()
-        if api.issues:
-            raise SafeError("WB. " + " ".join(api.issues))
-        ids = {int(row["id"]) for row in report["items"] if row["m"] == "WB"}
-        yesterday = str(datetime.now(MSK).date() - timedelta(days=1))
-        result = api.call(FUNNEL, {"selectedPeriod": {"start": yesterday, "end": yesterday},
-                                   "nmIds": sorted(ids)[:1000], "skipDeletedNm": False,
-                                   "offset": 0, "limit": 1000})
-        products = (result or {}).get("data", {}).get("products", [])
-        if not any(int(p["product"]["nmId"]) in ids and api.brand(p["product"]["brandName"])
-                   for p in products):
-            raise SafeError("В этом кабинете WB нет знакомых артикулов Mimale Baby. Проверьте токен.")
-    finally:
-        api.headers.clear()
-
-    log("Проверяю роль и товары Ozon…")
-    api = Reader("Ozon", ozon, client, lambda _: None, Event())
-    try:
-        roles = api.call(OZ + "/v1/roles", {}).get("roles", [])
-        names = {normalized(r.get("name", r.get("role", "")) if isinstance(r, dict) else r)
-                 for r in roles}
-        if names != {"adminreadonly"}:
-            raise SafeError("Ozon. Создайте ключ с одной ролью Admin read only.")
-        expected = {(str(row["route"]), str(row["id"])) for row in report["prices"]["rows"]
-                    if str(row.get("route")).isdigit()}
-        if not expected:
-            raise SafeError("В предыдущем отчёте нет карточек для сверки Ozon.")
-        result = api.call(INFO, {"product_id": sorted({pid for pid, _ in expected})[:500]})
-        if not any((str(p["id"]), str(p["sku"])) in expected for p in result["items"]):
-            raise SafeError("Проверьте Client ID и ключ Ozon. Артикулы не совпали с отчётом.")
-    finally:
-        api.headers.clear()
+from dashboard_tools import connections, vault
 
 
 def worker(wb, client, ozon, events):
@@ -63,40 +15,37 @@ def worker(wb, client, ozon, events):
     def log(text):
         events.put(("progress", str(text)))
 
-    saved = False
     try:
-        if not wb or not ozon:
-            old_wb, old_client, old_key = vault.load()
-            if not ozon and old_client != client:
-                raise SafeError("Введите новый ключ Ozon для изменённого Client ID.")
-            wb, ozon = wb or old_wb, ozon or old_key
-        from dashboard_tools.snapshot import open_report
-        verify_accounts(wb, client, ozon, open_report(), log)
-        vault.save(wb, client, ozon)
-        saved = True
+        if wb:
+            log("Проверяю права и артикулы Wildberries…")
+            connections.connect("WB", wb)
+            events.put(("WB", "Wildberries подключён."))
+        if ozon:
+            log("Проверяю роль и товары Ozon…")
+            connections.connect("Ozon", ozon, client)
+            events.put(("Ozon", "Ozon подключён."))
+        accounts = connections.status()
+        if client != accounts["Ozon"]["client"] and accounts["Ozon"]["saved"]:
+            raise SafeError("Введите новый ключ Ozon для изменённого Client ID.")
+        for market, details in accounts.items():
+            if not details["connected"]:
+                raise SafeError(f"Подключите {market} для загрузки отчёта. Сохранённые ключи останутся в Windows.")
         events.put(("saved", "Ключи сохранены. Обновляю данные обеих площадок…"))
         from daily import run
         run(force=True, log=log)
     except Exception as exc:
         message = str(exc) if isinstance(exc, SafeError) else "Проверьте подключение и файлы проекта."
-        events.put(("error", ("Ключи сохранены. " if saved else "") + message))
+        events.put(("error", message))
     else:
         events.put(("done", "Обновление завершено. Можно закрыть окно."))
 
 
 def initial_client():
-    if vault.FILE.exists():
-        try:
-            return vault.load()[1], True
-        except SafeError:
-            pass
     try:
-        value = vault.FILE.with_name("client_id.txt").read_text(encoding="utf-8-sig").strip()
-        if value.isascii() and value.isdigit():
-            return value, False
-    except (OSError, UnicodeError):
-        pass
-    return "", False
+        accounts = connections.status()
+        return accounts["Ozon"]["client"], all(v["connected"] for v in accounts.values())
+    except SafeError:
+        return "", False
 
 
 def window():
@@ -156,8 +105,8 @@ def window():
                   font=("Segoe UI", 10), relief="flat", padx=10).pack(side="right", padx=(8, 0))
         return box
 
-    first = card("WB", "1. Wildberries", "Персональный токен, «Только чтение». Выберите «Финансы», "
-                 "«Аналитика», «Продвижение» и «Вопросы и отзывы».")
+    first = card("WB", "1. Wildberries", "Персональный токен «Только чтение». Выберите «Финансы» и "
+                 "«Аналитику». Для рекламы и отзывов добавьте «Продвижение» и «Вопросы и отзывы».")
     token = field(first, "Токен WB")
     second = card("Ozon", "2. Ozon Seller", "В Seller API создайте ключ с одной ролью Admin read only.")
     account = field(second, "Client ID", False)
@@ -172,9 +121,9 @@ def window():
         nonlocal busy
         if busy:
             return
-        values = tuple(box.get().strip() for box in (token, account, key))
-        if not values[1] or (not connected and not all(values)):
-            status.configure(text="Заполните все три поля.", fg=accent)
+        values = tuple(box.get() for box in (token, account, key))
+        if values[2] and not values[1]:
+            status.configure(text="Заполните Client ID из кабинета Ozon.", fg=accent)
             return
         busy = True
         for field_box in (token, account, key):
@@ -189,12 +138,13 @@ def window():
         try:
             while True:
                 state, text = events.get_nowait()
+                if state in ("WB", "Ozon"):
+                    box = token if state == "WB" else key
+                    box.configure(state="normal")
+                    box.delete(0, "end")
+                    box.configure(state="disabled")
                 if state == "saved":
                     connected = True
-                    for box in (token, key):
-                        box.configure(state="normal")
-                        box.delete(0, "end")
-                        box.configure(state="disabled")
                 if state in ("done", "error"):
                     busy = False
                     if app.state() == "withdrawn":
@@ -217,7 +167,7 @@ def window():
     bar.pack(fill="x", pady=(6, 0))
     status.pack(fill="x")
     status.configure(text="Ключи уже сохранены. Чтобы заменить один из них, вставьте его в нужное поле."
-                     if connected else "Вставьте ключи и нажмите «Проверить и подключить».")
+                     if connected else "Подключайте кабинеты вместе или по одному. Оставьте пустым поле уже сохранённого ключа.")
     app.bind("<Return>", lambda _: start())
     # Keep Python alive for the collector's thread pool even when the owner
     # closes the window during credential verification.

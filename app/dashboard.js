@@ -8,14 +8,15 @@ const date=s=>new Date(s+'T00:00:00Z'),iso=d=>new Date(d).toISOString().slice(0,
 const months='янв фев мар апр май июн июл авг сен окт ноя дек'.split(' '),monthNames='Январь Февраль Март Апрель Май Июнь Июль Август Сентябрь Октябрь Ноябрь Декабрь'.split(' ');
 const dt=(s,year=true)=>s?date(s).toLocaleDateString('ru-RU',{day:'numeric',month:'short',...(year?{year:'numeric'}:{}),timeZone:'UTC'}).replace(' г.','').replace('.',''):'—';
 const range=(a,b)=>a===b?dt(b):a.slice(0,7)===b.slice(0,7)?Number(a.slice(-2))+'–'+dt(b):dt(a,a.slice(0,4)!==b.slice(0,4))+' – '+dt(b);
-const navs=[['home','Обзор','LayoutGrid'],['fin','Финансы','Wallet'],['goods','Товары','Package'],['stock','Остатки','Warehouse'],['prices','Цены Ozon','Tag'],['ads','Спрос и реклама','ChartNoAxesCombined'],['data','Данные и расчёты','Database']];
-const titles={home:'Обзор магазина',fin:'Финансы',goods:'Товары',stock:'Остатки',prices:'Цены Ozon',ads:'Спрос и реклама',data:'Данные и расчёты'};
+const navs=[['home','Обзор','LayoutGrid'],['fin','Финансы','Wallet'],['goods','Товары','Package'],['stock','Остатки','Warehouse'],['prices','Цены Ozon','Tag'],['ads','Спрос и реклама','ChartNoAxesCombined'],['data','Данные и расчёты','Database'],['settings','Настройки','Settings2']];
+const titles={home:'Обзор магазина',fin:'Финансы',goods:'Товары',stock:'Остатки',prices:'Цены Ozon',ads:'Спрос и реклама',data:'Данные и расчёты',settings:'Настройки'};
 const palette={WB:'#a35295',Ozon:'#3e7ec9',both:'#814d38',result:'#337b62',units:'#975483',log:'#b96c45'};
 const badge=m=>`<span class="badge ${m==='WB'?'wb':'oz'}">${m==='WB'?'WB':'Ozon'}</span>`;
 let D,idx,all,view,compare,periodRows,groups,exportRows=[],exportName;
 const S={page:'home',market:'both',from:null,to:null,metric:'turn',bin:'auto',term:'',filter:'any',sort:'result',desc:true,stockMode:'model',priceStatus:'live'};
 function start(report,keep=false){
  const prior=D;
+ if(report.access&&report.access.role!=='analyst'){D=report;window.showStaff(report);return}
  D=report;idx=new Map(D.items.map(i=>[i.m+i.id,i]));
  all=D.rows.map(([day,m,id,sold,ret,turn,log,ad,pay,fee,store,bank])=>{
    const units=sold-ret,cost=units*(idx.get(m+id)?.unit??0);
@@ -26,7 +27,7 @@ function start(report,keep=false){
    render();return
  }
  S.from=D.start;S.to=D.end;
- S.page=navs.some(n=>n[0]===location.hash.slice(1))?location.hash.slice(1):'home';
+ S.page=allowedNav().some(n=>n[0]===location.hash.slice(1))?location.hash.slice(1):'home';
  render();
 }
 const fields=['turn','result','units','sold','ret','log','cost','ad','bank','store','fee','pay','common'];
@@ -60,20 +61,24 @@ function timeSeries(rows,mode,from=S.from,to=S.to){
    out.push({a,b,label:mode==='months'?months[+a.slice(5,7)-1]:a.slice(8)+'.'+a.slice(5,7),...stats(bucket)})
  }return out
 }
+const allowedNav=()=>D.access?navs.filter(n=>n[0]!=='settings'):navs;
 function choosePage(page,filter='any'){
- if(!titles[page])return;
+ if(!allowedNav().some(n=>n[0]===page)||D.access&&D.access.role!=='analyst')return;
+ const leavingSettings=S.page==='settings'&&page!=='settings';
  Object.assign(S,{page,term:'',filter,sort:'result',desc:true,priceStatus:filter==='changed'?'changed':'live'});
  history.replaceState(null,'','#'+page);if(modal.open)modal.close();render();window.scrollTo(0,0)
+ if(leavingSettings)window.dispatchEvent(new Event('checkReport'))
 }
+window.addEventListener('hashchange',()=>{if(D&&!modal.open)choosePage(location.hash.slice(1)||'home')});
 const timed=()=>['home','fin','goods'].includes(S.page);
 function shell(){
- let side=navs.map(([id,label,ico],j)=>`${j===4?'<span class="navLabel">Продажи</span>':j===6?'<div class="divider"></div>':''}<button data-page="${id}" class="navBtn ${S.page===id?'on':''}" ${S.page===id?'aria-current="page"':''}>${icon(ico,19)}${label}</button>`).join('');
+ let side=allowedNav().map(([id,label,ico],j)=>`${j===4?'<span class="navLabel">Продажи</span>':j===6?'<div class="divider"></div>':''}<button data-page="${id}" class="navBtn ${S.page===id?'on':''}" ${S.page===id?'aria-current="page"':''}>${icon(ico,19)}${label}</button>`).join('');
  return `<div class="layout"><div id="shade"></div><aside>${brand}<div class="navLabel">Мой магазин</div><nav>${side}</nav>
  <div class="sideFoot"><button data-page="data" class="sync"><i></i><span>Финансы по<br><strong>${dt(D.end)}</strong></span>${icon('ChevronRight',15)}</button>
- <div class="account"><span class="avatar">${stitchStar}</span><div><b>Mimale Baby</b><small>Кабинет продавца</small></div>${payload.plain?'':`<button class="iconBtn" data-lock aria-label="Выйти" title="Выйти">${icon('LockKeyhole',16)}</button>`}</div></div></aside>
+ <div class="account"><span class="avatar">${stitchStar}</span><div><b>${esc(D.access?.name||'Mimale Baby')}</b><small>${D.access?'Аналитик':'Владелец'}</small></div>${payload.plain?'':`<button class="iconBtn" data-lock aria-label="Выйти" title="Выйти">${icon('LockKeyhole',16)}</button>`}</div></div></aside>
  <section class="workspace"><div class="mobileBrand"><button id="burger" aria-label="Открыть меню" class="iconBtn">${icon('Menu',22)}</button>${brand}${payload.plain?'<span class="slot"></span>':`<button class="iconBtn" data-lock aria-label="Выйти">${icon('LockKeyhole')}</button>`}</div><header class="topbar"><h1>${titles[S.page]}</h1><div class="actions">
  ${timed()?`<button id="calendar" class="btn">${icon('CalendarDays',17)}${range(S.from,S.to)}${icon('ChevronDown',14)}</button>`:''}
- ${['ads','data'].includes(S.page)?'':`<button class="btn primary" id="export" title="Скачать CSV" aria-label="Скачать CSV">${icon('Download',16)}<span>Экспорт</span></button>`}
+ ${['ads','data','settings'].includes(S.page)?'':`<button class="btn primary" id="export" title="Скачать CSV" aria-label="Скачать CSV">${icon('Download',16)}<span>Экспорт</span></button>`}
 </div></header>
  ${timed()?`<div class="filters"><div class="seg" id="market">${[['both','Все площадки'],['WB','Wildberries'],['Ozon','Ozon']].map(([key,title])=>`<button class="${key===S.market?'active':''}" data-market="${key}">${key!=='both'?`<i class="dot" style="background:${palette[key]}"></i>`:''}${title}</button>`).join('')}</div>
  <span class="caption">${compare?'Сравнение с '+compare.label:'По датам финансовых отчётов'}</span></div>`:''}
@@ -81,13 +86,14 @@ function shell(){
 }
 function render(){
  tip.hidden=true;graphs=[];calc();exportRows=[];root.innerHTML=shell();
- $('#content').innerHTML=({home:overview,fin:finance,goods:products,stock:inventory,prices:pricing,ads:()=>window.marketingView(D),data:sources})[S.page]();
+ $('#content').innerHTML=({home:overview,fin:finance,goods:products,stock:inventory,prices:pricing,ads:()=>window.marketingView(D),data:sources,settings:settingsPage})[S.page]();
  $('#burger').onclick=()=>$('.layout').classList.add('showNav');$('#shade').onclick=()=>$('.layout').classList.remove('showNav');
  if($('#calendar'))$('#calendar').onclick=calendar;
  if($('#export'))$('#export').onclick=()=>saveCsv(exportRows,exportName);
  if(S.page==='ads')window.bindMarketing(D);
  if(['stock','prices','goods'].includes(S.page))bindCatalog();
  if(S.page==='fin')bindScenario();
+ if(S.page==='settings')bindSettings();
  wireCharts();
 }
 function saveCsv(rows,name){

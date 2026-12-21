@@ -19,7 +19,7 @@ def open_report(path=None, secret=None):
     secret = secret or build.passphrase()
     try:
         box = json.loads(re.search(r"^const payload=(\{[^\n]+\});$", raw, re.M)[1])
-        if set(box) != {"salt", "iv", "rounds", "cipher"} or box["rounds"] != build.ROUNDS:
+        if set(box) - {"members"} != {"salt", "iv", "rounds", "cipher"} or box["rounds"] != build.ROUNDS:
             raise ValueError()
         salt, iv, cipher = [base64.b64decode(box[k], validate=True) for k in ("salt", "iv", "cipher")]
         if len(iv) != 12 or len(salt) != 16:
@@ -30,10 +30,10 @@ def open_report(path=None, secret=None):
         raise SafeError("Не удалось открыть предыдущий отчёт. Проверьте пароль и файл сайта.") from None
 
 
-def render(data, secret):
+def render(data, secret, members=None):
     payload = gzip.compress(json.dumps(data, ensure_ascii=False, allow_nan=False,
                                        separators=(",", ":")).encode(), mtime=0)
-    hosted = build.html(build.seal(payload, secret))
+    hosted = build.encrypted(data, payload, secret, members)
     if secret.decode() in hosted or '"plain":' in hosted:
         raise SafeError("Нарушена проверка шифрования. Публикация отменена.")
     return hosted, build.html({"plain": build.b64(payload)})

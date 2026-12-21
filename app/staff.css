@@ -1,0 +1,75 @@
+.st-page .st-wrap{width:min(1280px,100%);margin:auto;padding-inline:var(--pad)}
+.st-page header{background:#f6efe5;border-bottom:1px solid var(--line)}
+.st-page header .row{flex-wrap:nowrap;gap:18px;padding-block:7px}
+.st-page .brand{width:205px;flex-shrink:0}
+.st-page .st-name{margin-left:auto;text-align:right;overflow:hidden}
+.st-page .st-name b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-page .stack{padding-block:26px 36px}
+.st-page .st-bar{gap:12px}
+.st-page .st-bar .muted{font-size:12px}
+.st-page .st-card{--tint:#99644e;gap:9px}
+.st-page .st-card:nth-child(2){--tint:#43806b}
+.st-page .st-card:nth-child(3){--tint:#925483}
+.st-page .st-card:nth-child(4){--tint:#a06635}
+.st-page .st-card:first-child{background:#543c2e;border-color:#543c2e;color:#fffaf6}
+.st-page .st-card:first-child :is(.metricTop,small){color:#f8eadd}
+.st-page .st-card:first-child .bubble{color:#ffe8d9;background:#ffffff1a}
+.st-page .st-card strong{font-size:clamp(20px,2.1vw,28px)}
+.st-page .st-tools,.st-page .st-order{display:flex;gap:10px}
+.st-page .st-tools{margin:17px 0;flex-wrap:wrap}
+.st-page .st-tools .search{flex:1;min-width:min(100%,230px)}
+.st-page .search input{width:100%}
+.st-page .st-order{display:none}
+.st-page .st-list{overflow:auto;scrollbar-width:thin;max-height:70vh;max-height:70dvh}
+.st-page .st-list :is(td,th){padding:13px 10px}
+.st-page .st-list th[aria-sort]:not([aria-sort="none"]){color:#6a3822;font-weight:750;background:#f2e7db}
+.st-page .st-list td:first-child{max-width:320px;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+.st-page .st-list td:last-child{font-weight:750}
+.st-page .st-list .link{font-weight:680;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+.st-page .st-empty{padding-block:28px;text-align:center}
+.st-page .note{font-size:12px;line-height:1.6}
+@media(max-width:940px){
+  .st-page .st-list{overflow:visible;max-height:none}
+  .st-page .st-list :is(table,tbody){display:block;white-space:normal}
+  .st-page .st-list thead{display:none}
+  .st-page .st-list tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:12px 8px;padding:17px 0;border-top:1px solid var(--line)}
+  .st-page .st-list tr:last-child{padding-bottom:0}
+  .st-page .st-list td{padding:0;text-align:left;border:0;overflow-wrap:anywhere;font-weight:670;font-size:14px}
+  .st-page .st-list tr:hover td{background:none}
+  .st-page .st-list td:first-child{grid-column:span 2;max-width:none}
+  .st-page .st-list td:nth-child(2){text-align:right}
+  .st-page .st-list td[data-st-label]::before{content:attr(data-st-label);display:block;font-weight:520;color:var(--mute);font-size:11px;margin-bottom:3px}
+  .st-page .st-order{display:flex;gap:5px}
+  .st-page .st-order .btn{width:40px;padding:0}
+  .st-page .st-order select{flex:auto}
+  .st-page .st-card strong{font-size:20px}
+}
+@media(max-width:680px){
+  .st-page header .row{gap:10px;padding-block:4px}
+  .st-page header .btn{width:36px;min-height:36px;padding:0}
+  .st-page header .btn span{display:none}
+  .st-page .st-name{font-size:12px}
+  .st-page .brand{width:145px}
+  .st-page .stack{padding-block:18px 24px}
+  .st-page h1{font-size:22px}
+  .st-page #st-period{width:100%;justify-content:space-between}
+  .st-page .seg{width:100%}
+  .st-page .seg button{flex:auto;padding-inline:8px;font-size:12px}
+  .st-page .st-bar{gap:8px}
+  .st-page .st-bar .muted{font-size:11px}
+  .st-page .st-card{gap:7px}
+  .st-page .st-card strong{font-size:clamp(16px,4.7vw,22px)}
+  .st-page .st-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-block:12px}
+  .st-page .st-tools .search{grid-column:1/-1}
+  .st-page .search input{font-size:16px}
+  .st-page .search input::placeholder{font-size:13px}
+  .st-page .st-tools select{font-size:12px;padding:7px}
+  .st-page .st-list td{font-size:13px}
+}
+@media(max-width:380px){
+  .st-page .st-tools{grid-template-columns:minmax(0,1fr)}
+  .st-page .st-tools select{min-height:40px}
+  .st-page .seg button{font-size:11px;padding-inline:4px;gap:4px}
+  .st-page .st-card .metricTop{font-size:11px;gap:5px}
+  .st-page .st-list td[data-st-label]::before{font-size:10px}
+}
